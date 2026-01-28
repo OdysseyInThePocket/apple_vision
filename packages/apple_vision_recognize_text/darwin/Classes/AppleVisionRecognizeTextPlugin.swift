@@ -42,68 +42,43 @@ public class AppleVisionRecognizeTextPlugin: NSObject, FlutterPlugin {
             let candidates = arguments["candidates"] as? Int ?? 1
             let orientation = arguments["orientation"] as? String ?? "downMirrored"
             let recognitionLevel = arguments["recognitionLevel"] as? String ?? "accurate"
-            let queueString = arguments["dispatch"] as? String ?? "defaultQueue"
             let languages = arguments["languages"] as? [String] ?? nil
             let automaticallyDetectsLanguage = arguments["automaticallyDetectsLanguage"] as? Bool ?? false
 
-            var dq:DispatchQoS.QoSClass = DispatchQoS.QoSClass.default
-            switch queueString{
-                case "background":
-                    dq = DispatchQoS.QoSClass.background
-                case "unspecified":
-                    dq = DispatchQoS.QoSClass.unspecified
-                case "userInitiated":
-                    dq = DispatchQoS.QoSClass.userInitiated
-                case "userInteractive":
-                    dq = DispatchQoS.QoSClass.userInteractive
-                case "utility":
-                    dq = DispatchQoS.QoSClass.utility
-                default:
-                    dq = DispatchQoS.QoSClass.default
-            }
-            
             #if os(iOS)
                 if #available(iOS 13.0, *) {
-                    let event = self.convertImage(
-                        Data(data.data),
-                        CGSize(width: width , height: height),
-                        candidates,
-                        CIFormat.BGRA8,
-                        orientation,
-                        recognitionLevel,
-                        languages,
-                        automaticallyDetectsLanguage
-                    )                
-                    if dq == DispatchQoS.QoSClass.default{
-                        return result(event)
-                    }
-                    else{
-                        DispatchQueue.global(qos: dq).async {
-                            DispatchQueue.main.async{result(event)}
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let event = self.convertImage(
+                            Data(data.data),
+                            CGSize(width: width , height: height),
+                            candidates,
+                            CIFormat.BGRA8,
+                            orientation,
+                            recognitionLevel,
+                            languages,
+                            automaticallyDetectsLanguage
+                        )
+                        DispatchQueue.main.async {
+                            result(event)
                         }
                     }
                 } else {
                     return result(FlutterError(code: "INVALID OS", message: "requires version 12.0", details: nil))
                 }
             #elseif os(macOS)
-                let event = self.convertImage(
-                    Data(data.data),
-                    CGSize(width: width , height: height),
-                    candidates,
-                    CIFormat.ARGB8,
-                    orientation,
-                    recognitionLevel,
-                    languages,
-                    automaticallyDetectsLanguage
-                )
-                if dq == DispatchQoS.QoSClass.default{
-                    return result(event)
-                }
-                else{
-                    DispatchQueue.global(qos: dq).async {
-                        DispatchQueue.main.async{
-                            result(event)
-                        }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let event = self.convertImage(
+                        Data(data.data),
+                        CGSize(width: width , height: height),
+                        candidates,
+                        CIFormat.ARGB8,
+                        orientation,
+                        recognitionLevel,
+                        languages,
+                        automaticallyDetectsLanguage
+                    )
+                    DispatchQueue.main.async {
+                        result(event)
                     }
                 }
             #endif

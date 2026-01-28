@@ -1,5 +1,21 @@
 # apple\_vision\_recognize\_text
 
+## Custom Modifications (In The Pocket Fork)
+
+This fork contains customizations made for the payconiq-by-bancontact project.
+
+### Background thread fix for iOS text recognition
+
+The upstream plugin executes `convertImage()` (which calls `VNRecognizeTextRequest`) on the **main thread**, causing the camera preview to hang during OCR processing. This fork moves the OCR work to a background `DispatchQueue` with `.userInitiated` QoS priority and dispatches the result back to the main thread, keeping the UI responsive.
+
+Additionally, the upstream code has a key mismatch bug: the Dart controller sends the dispatch queue parameter as `'dispatchQueue'` but the Swift plugin reads it as `'dispatch'`, so the dispatch queue parameter from Dart never actually reaches the native side. Since this fork always dispatches to a background queue regardless, the dead dispatch-parsing code has been removed.
+
+### Original Repository
+
+This is a fork of [Knightro63/apple_vision](https://github.com/Knightro63/apple_vision)
+
+---
+
 [![Pub Version](https://img.shields.io/pub/v/apple_vision_recognize_text)](https://pub.dev/packages/apple_vision_recognize_text)
 [![analysis](https://github.com/Knightro63/apple_vision/actions/workflows/flutter.yml/badge.svg)](https://github.com/Knightro63/apple_vision/actions/)
 [![Star on Github](https://img.shields.io/github/stars/Knightro63/apple_vision.svg?style=flat&logo=github&colorB=deeppink&label=stars)](https://github.com/Knightro63/apple_vision)
